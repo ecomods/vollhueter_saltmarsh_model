@@ -1,13 +1,10 @@
 """
 Seasonal timing of PFT biovolume and porewater salinity (revision).
 
-Total biovolume of each PFT in the community runs is averaged by day of
-year over years 5-10, and plotted together with one year of the salinity
-input. Output steps are every 10 days; since a year has 365 days, they fall
-on day of year 0, 10, ... in one year and 5, 15, ... in the next. Pairs of
-neighbouring days (0 and 5, 10 and 15, ...) are therefore combined into
-10-day bins, so that every bin contains all years. Steps without plants
-count as 0 biovolume, as in Figure 4.
+Total biovolume of each PFT in the community runs, averaged per 10-day bin
+of the year over years 5-10 (figure_data/seasonal_dynamics.csv, see
+09_prepare_seasonal_data.py), is plotted together with one year of the
+salinity input. Steps without plants count as 0 biovolume, as in Figure 4.
 
 Figures:
 - per regime (V0, V1, V2): rows are mean salinities, columns PFTs;
@@ -19,7 +16,7 @@ Thin vertical lines mark the bin of maximum mean biovolume (not for V0).
 
 Prints the day of year of each biovolume maximum.
 
-Input:  model_output/community/, model_input/salinity/
+Input:  figure_data/seasonal_dynamics.csv, model_input/salinity/
 Output: figures/review/seasonal_timing_{V0,V1,V2}.png,
         figures/review/seasonal_timing_normalised.png
 """
@@ -30,16 +27,13 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 import figure_config as config
-import figure_utils as utils
-from paths import FIGURES, SALINITY_DIR
+from paths import FIGURE_DATA, FIGURES, SALINITY_DIR
 
+IN_CSV = FIGURE_DATA / "seasonal_dynamics.csv"
 OUT_DIR = FIGURES / "review"
 
 SECONDS_PER_DAY = 86400
 DAYS_PER_YEAR = 365
-BIN_DAYS = 10
-# Day of year 360 has no partner day; it joins the bin of days 350 and 355.
-LAST_BIN = 35
 
 SALINITY_COLOR = "0.6"
 MEAN_LINEWIDTH = 1.2
@@ -48,16 +42,7 @@ REPLICATE_ALPHA = 0.35
 PEAK_LINEWIDTH = 0.6
 
 
-def load_community():
-    """Cleaned plant rows of V0 (static runs at 35, 70, 105 ppt), V1 and V2."""
-    static = utils.load_static_community()
-    v0 = static[static["salinity"].isin(config.SAL_DYN)].copy()
-    v0["variant"] = "V0"
-    v0["version"] = v0["salinity"].astype(str) + "_V0"
-    return pd.concat([v0, utils.load_dynamic_community()], ignore_index=True)
-
-
-def biovolume_by_day_of_year(df):
+def read_table():
     """
     Total biovolume per PFT and 10-day bin of the year.
 
@@ -65,19 +50,12 @@ def biovolume_by_day_of_year(df):
     the mean curves (mean over replicates). day_of_year is the mean day of
     the output steps in a bin.
     """
-    versions = [f"{sal}_{var}" for sal in config.SAL_DYN for var in config.VARIANT_LEVELS]
-    per_step = utils.fill_missing_steps(
-        df.groupby(["version", "pft", "n", "time"]).agg(total_volume=("volume", "sum")),
-        {"version": versions, "pft": config.PFTS},
-    ).reset_index()
-    day = (per_step["time"] / SECONDS_PER_DAY).round().astype(int)
-    per_step["day_of_year"] = day % DAYS_PER_YEAR
-    per_step["day_bin"] = np.minimum(per_step["day_of_year"] // BIN_DAYS, LAST_BIN)
-
     replicates = (
-        per_step.groupby(["version", "pft", "n", "day_bin"])
-        .agg(total_volume=("total_volume", "mean"), day_of_year=("day_of_year", "mean"))
-        .reset_index()
+        # round_trip reads every value back exactly as written.
+        pd.read_csv(IN_CSV, usecols=["scenario", "pft", "replicate", "day_bin",
+                                     "day_of_year", "total_volume"],
+                    float_precision="round_trip")
+        .rename(columns={"scenario": "version", "replicate": "n"})
     )
     means = (
         replicates.groupby(["version", "pft", "day_bin"])
@@ -208,7 +186,7 @@ def plot_normalised(means):
 
 def main():
     config.apply_style()
-    replicates, means = biovolume_by_day_of_year(load_community())
+    replicates, means = read_table()
 
     for variant in config.VARIANT_LEVELS:
         plot_per_regime(replicates, means, variant)
