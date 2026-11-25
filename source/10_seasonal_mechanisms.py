@@ -4,34 +4,38 @@ demography per PFT (revision).
 
 Explores why the PFTs peak at different times of the year (see
 09_seasonal_timing.py). For each community scenario, one figure with a
-column per PFT and a row per variable, by day of year (labels use the model
-output names):
+column per PFT and a row per variable, by day of year (labels use model
+output names; the three resource factors use the supervisor's names):
 
 1. Σ volume: total biovolume of the PFT (m³); grey, right axis: porewater
    salinity input (ppt)
 2. n plants: number of plants of the PFT
-3. f_sal: belowground resource factor caused by salinity (0-1, 1: no
-   effect), from the daily salinity input and the PFT's Forman response
-4. res_ag < res_bg per volume: share of the PFT's biovolume in plants
-   whose growth is limited by aboveground (light) rather than belowground
-   resources
-5. aboveground_resources per volume: light competition factor, share of
-   the crown area where the plant is the tallest (1: not shaded), weighted
-   by plant volume
-6. Σ grow / Σ volume: relative net growth of the PFT (per day); negative
+3. f_reslim_bg,Forman: belowground resource factor caused by salinity
+   (0-1, 1: no effect), from the daily salinity input and the PFT's Forman
+   response
+4. f_reslim_bg,ZOI: belowground root competition factor (SymmetricZOI,
+   1: no competition). pyMANGA outputs only belowground_resources, the
+   product of both belowground factors, so it is divided by the Forman
+   factor at the plant's salinity
+5. f_reslim_ag: light competition factor (AsymmetricZOI output
+   aboveground_resources), share of the crown area where the plant is the
+   tallest (1: not shaded)
+6. res_ag < res_bg: share of the PFT's biovolume in plants whose growth is
+   limited by aboveground (light) rather than belowground resources
+7. Σ grow / Σ volume: relative net growth of the PFT (per day); negative
    means the PFT shrinks
-7. deaths: plants that disappeared since the previous output step (per 10
+8. deaths: plants that disappeared since the previous output step (per 10
    days)
 
-Rows 4-5 are weighted by plant volume, because a plain mean over plants is
+Rows 4-6 are weighted by plant volume, because a plain mean over plants is
 dominated by the many small recruits, which are nearly always shaded.
 
 Per output step, rows 1-2 are summed or counted over the plants of a PFT
-(0 without plants), rows 4-6 are ratios of sums (no value without plants),
-row 7 is counted from the plant IDs of consecutive output steps. These rows use 10-day bins
-of the year, averaged over years 5-10 of each replicate (thin lines) and
-then over the 10 replicates (thick line), as in 09_seasonal_timing.py.
-Row 3 is daily and has no replicates.
+(0 without plants), rows 4-7 are ratios of sums (no value without plants),
+row 8 is counted from the plant IDs of consecutive output steps. These rows
+use 10-day bins of the year, averaged over years 5-10 of each replicate
+(thin lines) and then over the 10 replicates (thick line), as in
+09_seasonal_timing.py. Row 3 is daily and has no replicates.
 Thin vertical lines mark the bin of maximum mean biovolume (not for V0).
 Seedlings younger than 10 days are excluded; plants that appear and die
 between two output steps are not seen.
@@ -65,13 +69,16 @@ PEAK_LINEWIDTH = 0.6
 ROWS = [
     ("total_volume", "Σ volume"),
     ("num_plants", "n plants"),
-    ("f_sal", "f_sal"),
+    ("f_sal", "f_reslim_bg,Forman"),
+    ("bg_competition_vol", "f_reslim_bg,ZOI\nper volume"),
+    ("aboveground_resources_vol", "f_reslim_ag\nper volume"),
     ("light_limited_vol", "res_ag < res_bg\nper volume"),
-    ("aboveground_resources_vol", "aboveground_\nresources\nper volume"),
     ("relative_growth", "Σ grow /\nΣ volume"),
     ("deaths", "deaths"),
 ]
-UNIT_INTERVAL_ROWS = ["f_sal", "light_limited_vol", "aboveground_resources_vol"]
+UNIT_INTERVAL_ROWS = [
+    "f_sal", "bg_competition_vol", "aboveground_resources_vol", "light_limited_vol",
+]
 
 
 # =============================================================================
@@ -85,9 +92,18 @@ def load_community():
     v0["variant"] = "V0"
     v0["version"] = v0["salinity"].astype(str) + "_V0"
     df = pd.concat([v0, utils.load_dynamic_community()], ignore_index=True)
+    # belowground_resources is the product of the salinity factor and the
+    # root competition factor (pyMANGA Merge of FixedSalinity and SymmetricZOI).
+    plant_f_sal = pd.Series(np.nan, index=df.index)
+    for pft in config.PFTS:
+        rows = df["pft"] == pft
+        plant_f_sal[rows] = salinity_factor(df.loc[rows, "plant_salinity"] * 1000.0, pft)
+    df["bg_competition"] = df["belowground_resources"] / plant_f_sal.where(plant_f_sal > 0)
+
     # Products with volume, for volume-weighted means per PFT.
     df["light_limited_x_volume"] = (df["res_ag"] < df["res_bg"]) * df["volume"]
     df["aboveground_resources_x_volume"] = df["aboveground_resources"] * df["volume"]
+    df["bg_competition_x_volume"] = df["bg_competition"] * df["volume"]
     return df
 
 
@@ -111,6 +127,7 @@ def per_step_table(df, versions):
         num_plants=("volume", "size"),
         aboveground_resources_x_volume=("aboveground_resources_x_volume", "sum"),
         light_limited_x_volume=("light_limited_x_volume", "sum"),
+        bg_competition_x_volume=("bg_competition_x_volume", "sum"),
         grow=("grow", "sum"),
     )
     per_step = utils.fill_missing_steps(per_step, {"version": versions, "pft": config.PFTS})
@@ -119,9 +136,11 @@ def per_step_table(df, versions):
     per_step["relative_growth"] = per_step["grow"] / volume
     per_step["light_limited_vol"] = per_step["light_limited_x_volume"] / volume
     per_step["aboveground_resources_vol"] = per_step["aboveground_resources_x_volume"] / volume
-    per_step = per_step.drop(
-        columns=["grow", "light_limited_x_volume", "aboveground_resources_x_volume"]
-    )
+    per_step["bg_competition_vol"] = per_step["bg_competition_x_volume"] / volume
+    per_step = per_step.drop(columns=[
+        "grow", "light_limited_x_volume", "aboveground_resources_x_volume",
+        "bg_competition_x_volume",
+    ])
     per_step = per_step.reset_index().merge(
         deaths(df), on=["version", "pft", "n", "time"], how="left",
     )
@@ -171,7 +190,7 @@ def plot_scenario(replicates, means, salinity, variant):
     day, salinity_ppt = salinity_year(salinity, variant)
     fig, axes = plt.subplots(
         nrows=len(ROWS), ncols=len(config.PFTS),
-        figsize=config.figsize_mm(config.WIDTH_FULL_MM, 200),
+        figsize=config.figsize_mm(config.WIDTH_FULL_MM, 225),
         sharex=True,
     )
     for col, pft in enumerate(config.PFTS):
