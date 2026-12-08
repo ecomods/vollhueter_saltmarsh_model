@@ -1,0 +1,155 @@
+"""
+Figure S6: phases of dominant resource constraint per PFT in the dynamic
+community runs (revision).
+
+Left block: seasonal regime (V1), right block: seasonal + tide (V2). Each
+panel is one mean salinity (35, 70, 105 ppt) with a horizontal bar per PFT,
+coloured by the phase of each 10-day bin of the year.
+
+Phases (Supplementary Table S2), evaluated in this order; each bin gets the
+first phase whose criterion is met:
+
+1. Low biovolume: mean total biovolume V < 0.01 m³
+2. Low stress: resource reduction in the limiting pathway R_dom <= 0.4
+3. Shading: light-limited share of the biovolume L > 0.5
+4. Belowground competition: f_reslim_bg,Forman > 1.2 * f_reslim_bg,ZOI
+5. Salt stress: f_reslim_bg,ZOI > 1.2 * f_reslim_bg,Forman
+6. Combined belowground stress: otherwise
+
+R_dom is the reduction in the limiting pathway: 1 - f_reslim_ag if light is
+limiting (L > 0.5), otherwise 1 - f_reslim_bg,ZOI * f_reslim_bg,Forman.
+
+All values are first averaged over the ten replicates per 10-day bin of the
+year (figure_data/seasonal_dynamics.csv, see 09_prepare_seasonal_data.py);
+the phases are classified from these means.
+
+Input:  figure_data/seasonal_dynamics.csv
+Output: figures/appendix/figS6_limitation_phases.png
+"""
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.patches import Patch
+
+import figure_config as config
+from paths import FIGURE_DATA, FIGURES_APPENDIX
+
+IN_CSV = FIGURE_DATA / "seasonal_dynamics.csv"
+OUT_PNG = FIGURES_APPENDIX / "figS6_limitation_phases.png"
+
+REGIMES = ["V1", "V2"]
+DAYS_PER_YEAR = 365
+BIN_DAYS = 10
+
+# Thresholds (Supplementary Table S2).
+LOW_VOLUME = 0.01  # m³; below this, a PFT counts as virtually absent
+LOW_STRESS = 0.4   # maximum resource reduction R_dom for low stress
+LIGHT_SHARE = 0.5  # light is the limiting resource above this share
+DOMINANCE = 1.2    # factor by which one belowground factor must exceed the other
+
+# Phases in the order of Table S2, with their colours.
+PHASE_COLORS = {
+    "Low biovolume": "#d3d3d3",
+    "Low stress": "#a1d99b",
+    "Shading": "#404040",
+    "Belowground competition": "#3f72b8",
+    "Salt stress": "#d9453b",
+    "Combined belowground stress": "#8e44ad",
+}
+PHASES = list(PHASE_COLORS)
+
+BAR_HEIGHT = 0.75
+
+
+# =============================================================================
+# Data
+# =============================================================================
+
+def read_means():
+    """Mean over replicates per scenario, PFT and 10-day bin, with bin limits."""
+    df = pd.read_csv(IN_CSV)
+    df = df[df["regime"].isin(REGIMES)]
+    value_cols = ["total_volume", "f_reslim_bg_Forman", "f_reslim_bg_ZOI",
+                  "f_reslim_ag", "light_limited_share"]
+    means = (df.groupby(["salinity", "regime", "pft", "day_bin"])[value_cols]
+             .mean().reset_index())
+
+    # Bin limits; the last bin also contains day 360 and ends with the year.
+    means["bin_start"] = means["day_bin"] * BIN_DAYS
+    last_bin = means["day_bin"] == means["day_bin"].max()
+    means["bin_end"] = np.where(last_bin, DAYS_PER_YEAR, means["bin_start"] + BIN_DAYS)
+    return means
+
+
+def classify_phases(means):
+    """Add the phase of each bin (Table S2)."""
+    f_salt = means["f_reslim_bg_Forman"]
+    f_zoi = means["f_reslim_bg_ZOI"]
+    light_limited = means["light_limited_share"] > LIGHT_SHARE
+
+    # Resource reduction in the limiting pathway (light or water).
+    reduction_ag = 1 - means["f_reslim_ag"]
+    reduction_bg = 1 - f_zoi * f_salt
+    reduction_dom = np.where(light_limited, reduction_ag, reduction_bg)
+
+    # np.select takes the first condition that is true, as in Table S2.
+    conditions = [
+        means["total_volume"] < LOW_VOLUME,
+        reduction_dom <= LOW_STRESS,
+        light_limited,
+        f_salt > DOMINANCE * f_zoi,
+        f_zoi > DOMINANCE * f_salt,
+    ]
+    means["phase"] = np.select(conditions, PHASES[:-1], default=PHASES[-1])
+    return means
+
+
+# =============================================================================
+# Figure
+# =============================================================================
+
+def plot_panel(ax, data):
+    """One horizontal bar per PFT, made of one segment per 10-day bin."""
+    for i, pft in enumerate(config.PFTS):
+        bins = data[data["pft"] == pft]
+        ax.barh(i, bins["bin_end"] - bins["bin_start"], left=bins["bin_start"],
+                height=BAR_HEIGHT, linewidth=0,
+                color=[PHASE_COLORS[phase] for phase in bins["phase"]])
+
+    ax.set_yticks(range(len(config.PFTS)), [f"PFT {pft}" for pft in config.PFTS])
+    ax.invert_yaxis()  # PFT 1 at the top
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+
+
+def main():
+    config.apply_style()
+    means = classify_phases(read_means())
+
+    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 55))
+    # One subfigure per regime, each with a panel per salinity.
+    subfigs = fig.subfigures(nrows=1, ncols=len(REGIMES), wspace=0.03)
+
+    for subfig, regime in zip(subfigs, REGIMES):
+        axes = subfig.subplots(nrows=1, ncols=len(config.SAL_DYN), sharey=True)
+        subfig.suptitle(config.REGIME_LABELS[regime], fontweight="bold")
+
+        for ax, salinity in zip(axes, config.SAL_DYN):
+            data = means[(means["regime"] == regime) & (means["salinity"] == salinity)]
+            plot_panel(ax, data)
+            ax.set_xlim(0, DAYS_PER_YEAR)
+            ax.set_xticks(np.arange(0, 361, 90))
+            ax.set_title(f"{salinity} ppt", fontweight="bold")
+
+        subfig.supxlabel("Day of year", fontsize="medium")
+
+    handles = [Patch(color=color, label=phase) for phase, color in PHASE_COLORS.items()]
+    fig.legend(handles=handles, loc="outside lower center", ncols=3)
+
+    config.save_figure(fig, OUT_PNG)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()
