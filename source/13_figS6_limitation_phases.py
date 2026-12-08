@@ -133,14 +133,14 @@ def main():
 
     for subfig, regime in zip(subfigs, REGIMES):
         axes = subfig.subplots(nrows=1, ncols=len(config.SAL_DYN), sharey=True)
-        subfig.suptitle(config.REGIME_LABELS[regime], fontweight="bold")
+        subfig.suptitle(config.REGIME_LABELS[regime], fontsize="medium")
 
         for ax, salinity in zip(axes, config.SAL_DYN):
             data = means[(means["regime"] == regime) & (means["salinity"] == salinity)]
             plot_panel(ax, data)
             ax.set_xlim(0, DAYS_PER_YEAR)
             ax.set_xticks(np.arange(0, 361, 90))
-            ax.set_title(f"{salinity} ppt", fontweight="bold")
+            ax.set_title(f"{salinity} ppt")
 
         subfig.supxlabel("Day of year", fontsize="medium")
 

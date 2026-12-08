@@ -119,7 +119,7 @@ def main():
     for subfig, regime in zip(subfigs, REGIMES):
         axes = subfig.subplots(nrows=len(config.PFTS), ncols=len(config.SAL_DYN),
                                sharex=True, sharey=True)
-        subfig.suptitle(config.REGIME_LABELS[regime], fontweight="bold")
+        subfig.suptitle(config.REGIME_LABELS[regime], fontsize="medium")
 
         for col, salinity in enumerate(config.SAL_DYN):
             for row, pft in enumerate(config.PFTS):
@@ -132,12 +132,11 @@ def main():
                 ax.set_ylim(0, 1.02)
                 ax.set_xticks(np.arange(0, 361, 90))
                 if row == 0:
-                    ax.set_title(f"{salinity} ppt", fontweight="bold")
+                    ax.set_title(f"{salinity} ppt")
                 # PFT as a row label at the right edge.
                 if col == len(config.SAL_DYN) - 1:
                     ax.yaxis.set_label_position("right")
-                    ax.set_ylabel(f"PFT {pft}", rotation=270, va="bottom",
-                                  fontweight="bold")
+                    ax.set_ylabel(f"PFT {pft}", rotation=270, va="bottom")
 
         subfig.supxlabel("Day of year", fontsize="medium")
 
