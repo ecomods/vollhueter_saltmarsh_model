@@ -19,3 +19,37 @@ and zero plants; per-plant means exclude these steps.
 
 Per-plant values are blank when no plants aged at least 10 days occur in
 that PFT or community during the replicate's analysis period.
+
+## Seasonal dynamics (revision)
+
+`seasonal_dynamics.csv` is written by `source/09_prepare_seasonal_data.py`
+and used by `source/10_seasonal_timing.py` and
+`source/11_seasonal_mechanisms.py` (figures in `figures/review/`). It
+contains the community runs: V0 (static runs at 35, 70 and 105 ppt), V1 and
+V2. There is one row per scenario, PFT, replicate and 10-day bin of the
+year. Each value is the mean over the output steps of that bin in years
+5-10. Output steps are every 10 days, so they fall on day of year 0, 10, ...
+in one year and 5, 15, ... in the next; each bin combines both and contains
+all years. The mean over replicates gives the thick lines in the figures.
+
+| Column | Content |
+| --- | --- |
+| `scenario`, `salinity`, `regime` | e.g. `70_V1`; mean salinity (ppt); `V0` static, `V1` seasonal, `V2` seasonal + tide |
+| `pft`, `replicate` | PFT 1-4, replicate 1-10 |
+| `day_bin`, `day_of_year` | bin 0-35 (days 0-9, 10-19, ...; day 360 is in bin 35), mean day of year of its output steps |
+| `salinity_ppt` | porewater salinity input on these days (ppt) |
+| `total_volume` | total biovolume of the PFT (m³) |
+| `n_plants` | number of plants of the PFT |
+| `f_reslim_bg_Forman` | belowground resource factor caused by salinity (0-1, 1: no effect), Forman response of the PFT to `salinity_ppt` |
+| `f_reslim_bg_ZOI` | belowground root competition factor (0-1, 1: no competition): model output `belowground_resources` divided by the Forman factor at the plant's salinity |
+| `f_reslim_ag` | light competition factor, model output `aboveground_resources`: share of the crown area where the plant is the tallest (1: not shaded) |
+| `belowground_resources` | model output, product of `f_reslim_bg_Forman` and `f_reslim_bg_ZOI` at plant level |
+| `light_limited_share` | share of the biovolume in plants with `res_ag < res_bg`, i.e. limited by light rather than belowground resources |
+| `relative_growth` | sum of the model output `grow` divided by `total_volume` (per day); negative means the PFT shrinks |
+| `deaths` | plants that disappeared since the previous output step (per 10 days) |
+
+`f_reslim_bg_ZOI`, `f_reslim_ag`, `belowground_resources` and
+`light_limited_share` are weighted by plant volume, because a plain mean
+over plants is dominated by the many small seedlings, which are nearly
+always shaded. These columns and `relative_growth` are blank when the PFT
+has no plants in that bin.

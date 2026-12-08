@@ -6,15 +6,15 @@ Left block: seasonal regime (V1), right block: seasonal + tide (V2). Columns
 are the mean salinities 35, 70 and 105 ppt, rows the PFTs. Each panel shows,
 by day of year, the resource reduction due to
 
-- belowground competition: 1 - f_reslim_bg,ZOI (blue),
-- aboveground competition: 1 - f_reslim_ag (black),
-- salt stress: 1 - f_reslim_bg,Forman (red),
+- light competition: 1 - f_reslim_ag (gold),
+- root competition: 1 - f_reslim_bg,ZOI (dark blue),
+- salt stress: 1 - f_reslim_bg,Forman (rose),
 
 and the share of the PFT's biovolume that is limited by light rather than
-belowground resources (dashed grey). The background shows the predominantly
-limiting resource: light (grey) if more than half of the biovolume is
-light-limited, otherwise water (light blue). Bins in which the PFT's mean
-total biovolume is below 0.01 m³ are left blank.
+belowground resources (thin grey line). The background shows the mainly
+limiting resource: light (pale gold) if more than half of the biovolume is
+light-limited, otherwise water (pale blue). Bins in which the PFT's mean
+total biovolume is below 0.01 m³ are hatched.
 
 All values are first averaged over the ten replicates per 10-day bin of the
 year (figure_data/seasonal_dynamics.csv, see 09_prepare_seasonal_data.py);
@@ -28,6 +28,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 import figure_config as config
 from paths import FIGURE_DATA, FIGURES_APPENDIX
@@ -46,14 +47,16 @@ DAY_MINOR_TICKS = [90, 270]
 LOW_VOLUME = 0.01  # m³; below this, a PFT counts as virtually absent
 LIGHT_SHARE = 0.5  # light is the limiting resource above this share
 
-# Line and background colours.
-COLOR_BG_COMPETITION = "#3f72b8"
-COLOR_AG_COMPETITION = "black"
-COLOR_SALT = "#d9453b"
-COLOR_LIGHT_SHARE = "0.65"
-BACKGROUND_LIGHT = "#e6e6e6"
-BACKGROUND_WATER = "#e1e9f4"
-LINEWIDTH = 1.0
+# Line colours (shared with Figure S6) and background colours.
+COLOR_LIGHT = "#d4a017"
+COLOR_ROOT = "#225588"
+COLOR_SALT = "#bb5566"
+COLOR_LIGHT_SHARE = "0.55"
+BACKGROUND_LIGHT = "#f7eccb"
+BACKGROUND_WATER = "#dde7f2"
+HATCH_COLOR = "0.7"
+LINEWIDTH = 1.2
+LINEWIDTH_LIGHT_SHARE = 0.6
 
 
 # =============================================================================
@@ -73,8 +76,8 @@ def read_means():
              .mean().reset_index())
 
     # Resource reduction = 1 - resource limitation factor.
-    means["reduction_bg_competition"] = 1 - means["f_reslim_bg_ZOI"]
-    means["reduction_ag_competition"] = 1 - means["f_reslim_ag"]
+    means["reduction_light"] = 1 - means["f_reslim_ag"]
+    means["reduction_root"] = 1 - means["f_reslim_bg_ZOI"]
     means["reduction_salt"] = 1 - means["f_reslim_bg_Forman"]
 
     # Bin limits; the last bin also contains day 360 and ends with the year.
@@ -90,29 +93,29 @@ def read_means():
 
 def plot_panel(ax, data):
     """Background by limiting resource and the four curves of one PFT."""
-    present = data[data["total_volume"] >= LOW_VOLUME]
-    for _, row in present.iterrows():
-        light_limited = row["light_limited_share"] > LIGHT_SHARE
-        ax.axvspan(row["bin_start"], row["bin_end"], linewidth=0,
-                   color=BACKGROUND_LIGHT if light_limited else BACKGROUND_WATER)
+    for _, row in data.iterrows():
+        if row["total_volume"] < LOW_VOLUME:
+            # PFT virtually absent: hatched instead of a background colour.
+            ax.axvspan(row["bin_start"], row["bin_end"], facecolor="none",
+                       edgecolor=HATCH_COLOR, hatch="////", linewidth=0)
+        else:
+            light_limited = row["light_limited_share"] > LIGHT_SHARE
+            ax.axvspan(row["bin_start"], row["bin_end"], linewidth=0,
+                       color=BACKGROUND_LIGHT if light_limited else BACKGROUND_WATER)
 
     # Curves are interrupted (NaN) where the PFT is virtually absent.
     curves = data.where(data["total_volume"] >= LOW_VOLUME)
     day = data["day_of_year"]
-    ax.plot(day, curves["reduction_bg_competition"], color=COLOR_BG_COMPETITION,
-            linewidth=LINEWIDTH)
-    ax.plot(day, curves["reduction_ag_competition"], color=COLOR_AG_COMPETITION,
-            linewidth=LINEWIDTH)
-    ax.plot(day, curves["reduction_salt"], color=COLOR_SALT, linewidth=LINEWIDTH)
     ax.plot(day, curves["light_limited_share"], color=COLOR_LIGHT_SHARE,
-            linewidth=LINEWIDTH, linestyle="--")
-
-    # Threshold between light and water limitation.
-    ax.axhline(LIGHT_SHARE, color="0.5", linewidth=0.4, linestyle=":")
+            linewidth=LINEWIDTH_LIGHT_SHARE)
+    ax.plot(day, curves["reduction_root"], color=COLOR_ROOT, linewidth=LINEWIDTH)
+    ax.plot(day, curves["reduction_light"], color=COLOR_LIGHT, linewidth=LINEWIDTH)
+    ax.plot(day, curves["reduction_salt"], color=COLOR_SALT, linewidth=LINEWIDTH)
 
 
 def main():
     config.apply_style()
+    plt.rcParams["hatch.linewidth"] = 0.5
     means = read_means()
 
     fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 110))
@@ -133,12 +136,13 @@ def main():
 
                 ax.set_xlim(0, DAYS_PER_YEAR)
                 ax.set_ylim(0, 1.02)
+                ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1"])
                 ax.set_xticks(DAY_TICKS)
                 ax.set_xticks(DAY_MINOR_TICKS, minor=True)
                 if row == 0:
                     ax.set_title(f"{salinity} ppt")
-                # PFT as a row label at the right edge.
-                if col == len(config.SAL_DYN) - 1:
+                # PFT as a row label at the right edge of the figure only.
+                if col == len(config.SAL_DYN) - 1 and regime == REGIMES[-1]:
                     ax.yaxis.set_label_position("right")
                     ax.set_ylabel(f"PFT {pft}", rotation=270, va="bottom")
 
@@ -146,16 +150,21 @@ def main():
 
     subfigs[0].supylabel("Resource reduction / biovolume fraction", fontsize="medium")
 
+    # Legend in three columns: resource reductions | limiting resource | absent.
     handles = [
-        Line2D([], [], color=COLOR_BG_COMPETITION, linewidth=LINEWIDTH,
-               label="Belowground competition"),
-        Line2D([], [], color=COLOR_AG_COMPETITION, linewidth=LINEWIDTH,
-               label="Aboveground competition"),
+        Line2D([], [], color=COLOR_LIGHT, linewidth=LINEWIDTH, label="Light competition"),
+        Line2D([], [], color=COLOR_ROOT, linewidth=LINEWIDTH, label="Root competition"),
         Line2D([], [], color=COLOR_SALT, linewidth=LINEWIDTH, label="Salt stress"),
-        Line2D([], [], color=COLOR_LIGHT_SHARE, linewidth=LINEWIDTH, linestyle="--",
-               label="Fraction light-limited"),
+        Line2D([], [], color=COLOR_LIGHT_SHARE, linewidth=LINEWIDTH_LIGHT_SHARE,
+               label="Light-limited fraction"),
+        Patch(color=BACKGROUND_LIGHT, label="Mainly light-limited"),
+        Patch(color=BACKGROUND_WATER, label="Mainly water-limited"),
+        Patch(facecolor="white", edgecolor=HATCH_COLOR, hatch="////", linewidth=0,
+              label="Low biovolume"),
+        # Empty entry so that the columns hold 3 + 3 + 1 entries.
+        Line2D([], [], linestyle="none", label=" "),
     ]
-    fig.legend(handles=handles, loc="outside lower center", ncols=len(handles))
+    fig.legend(handles=handles, loc="outside lower center", ncols=3)
 
     config.save_figure(fig, OUT_PNG)
     plt.close(fig)
