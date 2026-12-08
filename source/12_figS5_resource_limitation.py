@@ -2,9 +2,9 @@
 Figure S5: seasonal course of resource limitation per PFT in the dynamic
 community runs (revision).
 
-Left block: seasonal regime (V1), right block: seasonal + tide (V2). Columns
-are the mean salinities 35, 70 and 105 ppt, rows the PFTs. Each panel shows,
-by day of year, the resource reduction due to
+Top block: seasonal regime (V1), bottom block: seasonal + tide (V2). Columns
+are the PFTs, rows the mean salinities 35, 70 and 105 ppt (as in Figure 4).
+Each panel shows, by day of year, the resource reduction due to
 
 - light competition: 1 - f_reslim_ag (gold),
 - root competition: 1 - f_reslim_bg,ZOI (dark blue),
@@ -118,17 +118,18 @@ def main():
     plt.rcParams["hatch.linewidth"] = 0.5
     means = read_means()
 
-    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 110))
-    # One subfigure per regime, each with a row per PFT and a column per salinity.
-    subfigs = fig.subfigures(nrows=1, ncols=len(REGIMES), wspace=0.03)
+    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 170))
+    # One subfigure per regime (stacked), each with a row per salinity and a
+    # column per PFT. Both blocks have day labels, so that their columns align.
+    subfigs = fig.subfigures(nrows=len(REGIMES), ncols=1, hspace=0.02)
 
     for subfig, regime in zip(subfigs, REGIMES):
-        axes = subfig.subplots(nrows=len(config.PFTS), ncols=len(config.SAL_DYN),
+        axes = subfig.subplots(nrows=len(config.SAL_DYN), ncols=len(config.PFTS),
                                sharex=True, sharey=True)
         subfig.suptitle(config.REGIME_LABELS[regime], fontsize="medium")
 
-        for col, salinity in enumerate(config.SAL_DYN):
-            for row, pft in enumerate(config.PFTS):
+        for row, salinity in enumerate(config.SAL_DYN):
+            for col, pft in enumerate(config.PFTS):
                 ax = axes[row, col]
                 data = means[(means["regime"] == regime) & (means["salinity"] == salinity)
                              & (means["pft"] == pft)]
@@ -139,16 +140,16 @@ def main():
                 ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1"])
                 ax.set_xticks(DAY_TICKS)
                 ax.set_xticks(DAY_MINOR_TICKS, minor=True)
-                if row == 0:
-                    ax.set_title(f"{salinity} ppt")
-                # PFT as a row label at the right edge of the figure only.
-                if col == len(config.SAL_DYN) - 1 and regime == REGIMES[-1]:
+                # PFT as a column title above the top block only.
+                if row == 0 and regime == REGIMES[0]:
+                    ax.set_title(f"PFT {pft}")
+                # Salinity as a row label at the right edge.
+                if col == len(config.PFTS) - 1:
                     ax.yaxis.set_label_position("right")
-                    ax.set_ylabel(f"PFT {pft}", rotation=270, va="bottom")
+                    ax.set_ylabel(f"{salinity} ppt", rotation=270, va="bottom")
 
-        subfig.supxlabel("Day of year", fontsize="medium")
-
-    subfigs[0].supylabel("Resource reduction / biovolume fraction", fontsize="medium")
+    subfigs[-1].supxlabel("Day of year", fontsize="medium")
+    fig.supylabel("Resource reduction / biovolume fraction", fontsize="medium")
 
     # Legend in three columns: resource reductions | limiting resource | absent.
     handles = [
