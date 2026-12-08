@@ -1,6 +1,9 @@
 """
 Seasonal timing of PFT biovolume and porewater salinity (revision).
 
+TO REMOVE at the end of the revision: exploratory figures only. Figure S4
+is made by 10_figS4_seasonal_timing.py.
+
 Total biovolume of each PFT in the community runs, averaged per 10-day bin
 of the year over years 5-10 (figure_data/seasonal_dynamics.csv, see
 09_prepare_seasonal_data.py), is plotted together with one year of the
