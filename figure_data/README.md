@@ -1,7 +1,8 @@
 # Figure data
 
-Seven tables used by the figure scripts, written by
-`source/01_prepare_figure_data.py` from `model_output/`. Salinity is in ppt,
+Eight tables used by the figure scripts, written by
+`source/01_prepare_figure_data.py` and `source/09_prepare_seasonal_data.py`
+(`seasonal_dynamics.csv`) from `model_output/`. Salinity is in ppt,
 `n` is the replicate and biovolume is in m³.
 
 | File | Figures | Content |
@@ -12,6 +13,7 @@ Seven tables used by the figure scripts, written by
 | `grouped_pft_mono_static.csv` | 2, S3 | the same for the monocultures |
 | `summary_pft_tv.csv` | 4 | static and dynamic community runs: mean, minimum and maximum across replicates of the time-mean total biovolume per salinity, regime (`variant` V0-V2) and PFT |
 | `ts_total_volume.csv` | 4 | static and dynamic community runs: mean total biovolume across replicates per PFT and output day (`time_days`); `version` is salinity and regime, e.g. `35_V1` |
+| `seasonal_dynamics.csv` | S4-S6 | static and dynamic community runs: biovolume and resource limitation per scenario, PFT, replicate and 10-day bin of the year; see [Seasonal dynamics](#seasonal-dynamics) |
 
 The analysis uses output from years 5-10 and excludes plants younger than
 10 days. After filtering, steps without plants count as zero total biovolume
@@ -20,17 +22,18 @@ and zero plants; per-plant means exclude these steps.
 Per-plant values are blank when no plants aged at least 10 days occur in
 that PFT or community during the replicate's analysis period.
 
-## Seasonal dynamics (revision)
+## Seasonal dynamics
 
 `seasonal_dynamics.csv` is written by `source/09_prepare_seasonal_data.py`
-and used by `source/10_seasonal_timing.py` and
-`source/11_seasonal_mechanisms.py` (figures in `figures/review/`). It
+and used by `source/10_figS4_seasonal_timing.py`,
+`source/11_figS5_resource_limitation.py` and
+`source/12_figS6_limitation_phases.py` (Figures S4-S6). It
 contains the community runs: V0 (static runs at 35, 70 and 105 ppt), V1 and
 V2. There is one row per scenario, PFT, replicate and 10-day bin of the
 year. Each value is the mean over the output steps of that bin in years
 5-10. Output steps are every 10 days, so they fall on day of year 0, 10, ...
 in one year and 5, 15, ... in the next; each bin combines both and contains
-all years. The mean over replicates gives the thick lines in the figures.
+all years. The figures use the mean over the replicates.
 
 | Column | Content |
 | --- | --- |

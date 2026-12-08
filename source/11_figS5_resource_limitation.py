@@ -1,6 +1,6 @@
 """
 Figure S5: seasonal course of resource limitation per PFT in the dynamic
-community runs (revision).
+community runs.
 
 Top block: seasonal regime (V1), bottom block: seasonal + tide (V2). Columns
 are the PFTs, rows the mean salinities 35, 70 and 105 ppt (as in Figure 4).

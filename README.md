@@ -20,8 +20,8 @@ Contact: selina.baldauf@fu-berlin.de
 ```text
 model_input/      species parameters, salinity scenarios, XML control files
 model_output/     pyMANGA output, one Population.csv per simulation
-figure_data/      seven model output summary tables used by the figure scripts
-figures/          main/ (Figures 1-4) and appendix/ (Figures S1-S3)
+figure_data/      eight model output summary tables used by the figure scripts
+figures/          main/ (Figures 1-4) and appendix/ (Figures S1-S6)
 source/           figure-table preparation, figure scripts, shared functions
 
 create_setups.py              write the XML control files for the simulations
@@ -51,11 +51,11 @@ Run the following scripts to re-create the figures
 
 ```powershell
 python run_analysis.py --figures-only   # figures from the tables in figure_data/
-python run_analysis.py                  # first recreate figure_data/ from model_output/ (about 30 s)
+python run_analysis.py                  # first recreate figure_data/ from model_output/ (about 40 s)
 ```
 
-`source/01_prepare_figure_data.py` creates the seven tables in `figure_data/`
-from the simulation output. See [figure_data/README.md](figure_data/README.md)
+`source/01_prepare_figure_data.py` and `source/09_prepare_seasonal_data.py`
+create the eight tables in `figure_data/` from the simulation output. See [figure_data/README.md](figure_data/README.md)
 for their contents and summary methods.
 
 | Figure | Script in `source/` | Output in `figures/` |
@@ -67,6 +67,9 @@ for their contents and summary methods.
 | S1 | `06_figS1_growth_vs_maintenance.py` | `appendix/figS1_growth_vs_maintenance.png` |
 | S2 | `07_figS2_porewater_salinity.py` | `appendix/figS2_porewater_salinity.png` |
 | S3 | `08_figS3_monoculture_structure.py` | `appendix/figS3_monoculture_structure.png` |
+| S4 | `10_figS4_seasonal_timing.py` | `appendix/figS4_seasonal_timing.png` |
+| S5 | `11_figS5_resource_limitation.py` | `appendix/figS5_resource_limitation.png` |
+| S6 | `12_figS6_limitation_phases.py` | `appendix/figS6_limitation_phases.png` |
 
 ## Rerunning the simulations
 

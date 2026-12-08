@@ -1,9 +1,9 @@
 """
 Figure S5, alternative layout (b): seasonal course of resource limitation
-per PFT in the dynamic community runs (revision).
+per PFT in the dynamic community runs.
 
 TO REMOVE after the final decision on the layout of Figure S5
-(see 12_figS5_resource_limitation.py for the manuscript version).
+(see 11_figS5_resource_limitation.py for the manuscript version).
 
 Left block: seasonal regime (V1), right block: seasonal + tide (V2). Columns
 are the mean salinities 35, 70 and 105 ppt, rows the PFTs. Each panel shows,

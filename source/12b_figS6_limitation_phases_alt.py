@@ -1,9 +1,9 @@
 """
 Figure S6, alternative layout (b): phases of dominant resource constraint
-per PFT in the dynamic community runs (revision).
+per PFT in the dynamic community runs.
 
 TO REMOVE after the final decision on the layout of Figure S6
-(see 13_figS6_limitation_phases.py for the manuscript version).
+(see 12_figS6_limitation_phases.py for the manuscript version).
 
 Left block: seasonal regime (V1), right block: seasonal + tide (V2). Each
 panel is one mean salinity (35, 70, 105 ppt) with a horizontal bar per PFT,

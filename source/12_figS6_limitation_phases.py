@@ -1,6 +1,6 @@
 """
 Figure S6: phases of dominant resource constraint per PFT in the dynamic
-community runs (revision).
+community runs.
 
 Top block: seasonal regime (V1), bottom block: seasonal + tide (V2). Each
 panel is one PFT (as in Figure S5) with a horizontal bar per mean salinity

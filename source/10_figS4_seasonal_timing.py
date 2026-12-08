@@ -1,6 +1,6 @@
 """
 Figure S4: seasonal timing of the PFT biovolume in the community runs,
-relative to each PFT's maximum (revision).
+relative to each PFT's maximum.
 
 Columns are the salinity regimes (V0, V1, V2), rows the mean salinities 35,
 70 and 105 ppt. Each panel shows, by day of year, the total biovolume of
