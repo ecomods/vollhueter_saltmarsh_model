@@ -2,19 +2,19 @@
 Figure S6: phases of dominant resource constraint per PFT in the dynamic
 community runs (revision).
 
-Left block: seasonal regime (V1), right block: seasonal + tide (V2). Each
-panel is one mean salinity (35, 70, 105 ppt) with a horizontal bar per PFT,
-coloured by the phase of each 10-day bin of the year.
+Top block: seasonal regime (V1), bottom block: seasonal + tide (V2). Each
+panel is one PFT (as in Figure S5) with a horizontal bar per mean salinity
+(35, 70, 105 ppt), coloured by the phase of each 10-day bin of the year.
 
 Phases (Supplementary Table S2), evaluated in this order; each bin gets the
 first phase whose criterion is met:
 
-1. Low biovolume: mean total biovolume V < 0.01 m³
+1. Low biovolume: mean total biovolume V < 0.01 m³ (hatched)
 2. Low stress: resource reduction in the limiting pathway R_dom <= 0.4
-3. Shading: light-limited share of the biovolume L > 0.5
-4. Belowground competition: f_reslim_bg,Forman > 1.2 * f_reslim_bg,ZOI
+3. Light competition: light-limited share of the biovolume L > 0.5
+4. Root competition: f_reslim_bg,Forman > 1.2 * f_reslim_bg,ZOI
 5. Salt stress: f_reslim_bg,ZOI > 1.2 * f_reslim_bg,Forman
-6. Combined belowground stress: otherwise
+6. Root competition + salt stress: otherwise
 
 R_dom is the reduction in the limiting pathway: 1 - f_reslim_ag if light is
 limiting (L > 0.5), otherwise 1 - f_reslim_bg,ZOI * f_reslim_bg,Forman.
@@ -51,16 +51,18 @@ LOW_STRESS = 0.4   # maximum resource reduction R_dom for low stress
 LIGHT_SHARE = 0.5  # light is the limiting resource above this share
 DOMINANCE = 1.2    # factor by which one belowground factor must exceed the other
 
-# Phases in the order of Table S2, with their colours.
+# Phases in the order of Table S2, with their colours (shared with Figure S5).
+# Low biovolume is white and hatched.
 PHASE_COLORS = {
-    "Low biovolume": "#d3d3d3",
-    "Low stress": "#a1d99b",
-    "Shading": "#404040",
-    "Belowground competition": "#3f72b8",
-    "Salt stress": "#d9453b",
-    "Combined belowground stress": "#8e44ad",
+    "Low biovolume": "white",
+    "Low stress": "#cccccc",
+    "Light competition": "#d4a017",
+    "Root competition": "#225588",
+    "Salt stress": "#bb5566",
+    "Root competition + salt stress": "#aa88dd",
 }
 PHASES = list(PHASE_COLORS)
+HATCH_COLOR = "0.7"
 
 BAR_HEIGHT = 0.75
 
@@ -112,43 +114,61 @@ def classify_phases(means):
 # Figure
 # =============================================================================
 
-def plot_panel(ax, data):
-    """One horizontal bar per PFT, made of one segment per 10-day bin."""
-    for i, pft in enumerate(config.PFTS):
-        bins = data[data["pft"] == pft]
-        ax.barh(i, bins["bin_end"] - bins["bin_start"], left=bins["bin_start"],
-                height=BAR_HEIGHT, linewidth=0,
-                color=[PHASE_COLORS[phase] for phase in bins["phase"]])
+def plot_bar(ax, y, bins):
+    """One horizontal bar at y, made of one segment per 10-day bin."""
+    ax.barh(y, bins["bin_end"] - bins["bin_start"], left=bins["bin_start"],
+            height=BAR_HEIGHT, linewidth=0,
+            color=[PHASE_COLORS[phase] for phase in bins["phase"]])
+    # Hatch the bins with low biovolume.
+    low = bins[bins["phase"] == "Low biovolume"]
+    ax.barh(y, low["bin_end"] - low["bin_start"], left=low["bin_start"],
+            height=BAR_HEIGHT, facecolor="none", edgecolor=HATCH_COLOR,
+            hatch="////", linewidth=0)
 
-    ax.set_yticks(range(len(config.PFTS)), [f"PFT {pft}" for pft in config.PFTS])
-    ax.invert_yaxis()  # PFT 1 at the top
+
+def plot_panel(ax, data):
+    """One bar per salinity for one PFT."""
+    for i, salinity in enumerate(config.SAL_DYN):
+        plot_bar(ax, i, data[data["salinity"] == salinity])
+
+    ax.set_yticks(range(len(config.SAL_DYN)),
+                  [f"{salinity} ppt" for salinity in config.SAL_DYN])
+    # Reversed y range: 35 ppt at the top. (invert_yaxis() would flip the
+    # shared axis again for every panel.)
+    ax.set_ylim(len(config.SAL_DYN) - 0.5, -0.5)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
 
 
 def main():
     config.apply_style()
+    plt.rcParams["hatch.linewidth"] = 0.5
     means = classify_phases(read_means())
 
-    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 55))
-    # One subfigure per regime, each with a panel per salinity.
-    subfigs = fig.subfigures(nrows=1, ncols=len(REGIMES), wspace=0.03)
+    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 80))
+    # One subfigure per regime (stacked), each with a panel per PFT. Both
+    # blocks have day labels, so that their columns align.
+    subfigs = fig.subfigures(nrows=len(REGIMES), ncols=1, hspace=0.02)
 
     for subfig, regime in zip(subfigs, REGIMES):
-        axes = subfig.subplots(nrows=1, ncols=len(config.SAL_DYN), sharey=True)
+        axes = subfig.subplots(nrows=1, ncols=len(config.PFTS), sharey=True)
         subfig.suptitle(config.REGIME_LABELS[regime], fontsize="medium")
 
-        for ax, salinity in zip(axes, config.SAL_DYN):
-            data = means[(means["regime"] == regime) & (means["salinity"] == salinity)]
+        for ax, pft in zip(axes, config.PFTS):
+            data = means[(means["regime"] == regime) & (means["pft"] == pft)]
             plot_panel(ax, data)
             ax.set_xlim(0, DAYS_PER_YEAR)
             ax.set_xticks(DAY_TICKS)
             ax.set_xticks(DAY_MINOR_TICKS, minor=True)
-            ax.set_title(f"{salinity} ppt")
+            # PFT as a column title above the top block only.
+            if regime == REGIMES[0]:
+                ax.set_title(f"PFT {pft}")
 
-        subfig.supxlabel("Day of year", fontsize="medium")
+    subfigs[-1].supxlabel("Day of year", fontsize="medium")
 
-    handles = [Patch(color=color, label=phase) for phase, color in PHASE_COLORS.items()]
+    handles = [Patch(facecolor=color, label=phase) for phase, color in PHASE_COLORS.items()]
+    handles[0] = Patch(facecolor="white", edgecolor=HATCH_COLOR, hatch="////",
+                       linewidth=0, label="Low biovolume")
     fig.legend(handles=handles, loc="outside lower center", ncols=3)
 
     config.save_figure(fig, OUT_PNG)
