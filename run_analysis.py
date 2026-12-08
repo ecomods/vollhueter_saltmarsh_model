@@ -3,7 +3,7 @@ Prepare the figure tables and create all manuscript figures.
 
 Runs the table scripts source/01_prepare_figure_data.py and
 source/09_prepare_seasonal_data.py and then the figure scripts 02_fig1_...
-to 12_figS6_..., each as a separate Python process, so that every script
+to 12_fig5_..., each as a separate Python process, so that every script
 can also be run on its own.
 
 Usage (from the repository root):
@@ -35,7 +35,7 @@ FIGURE_SCRIPTS = [
     "08_figS3_monoculture_structure.py",
     "10_figS4_seasonal_timing.py",
     "11_figS5_resource_limitation.py",
-    "12_figS6_limitation_phases.py",
+    "12_fig5_limitation_phases.py",
 ]
 
 

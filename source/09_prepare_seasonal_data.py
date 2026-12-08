@@ -1,6 +1,7 @@
 """
-Prepare the table for the seasonal Figures S4-S6 (10_figS4_seasonal_timing.py,
-11_figS5_resource_limitation.py, 12_figS6_limitation_phases.py).
+Prepare the table for the seasonal Figures 5, S4 and S5
+(10_figS4_seasonal_timing.py, 11_figS5_resource_limitation.py,
+12_fig5_limitation_phases.py).
 
 Reads the community runs (V0: static runs at 35, 70 and 105 ppt; V1 and V2:
 dynamic runs) and writes one row per scenario, PFT, replicate and 10-day bin

@@ -47,7 +47,7 @@ DAY_MINOR_TICKS = [90, 270]
 LOW_VOLUME = 0.01  # m³; below this, a PFT counts as virtually absent
 LIGHT_SHARE = 0.5  # light is the limiting resource above this share
 
-# Line colours (shared with Figure S6) and background colours.
+# Line colours (shared with Figure 5) and background colours.
 COLOR_LIGHT = "#d4a017"
 COLOR_ROOT = "#225588"
 COLOR_SALT = "#bb5566"

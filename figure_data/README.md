@@ -13,7 +13,7 @@ Eight tables used by the figure scripts, written by
 | `grouped_pft_mono_static.csv` | 2, S3 | the same for the monocultures |
 | `summary_pft_tv.csv` | 4 | static and dynamic community runs: mean, minimum and maximum across replicates of the time-mean total biovolume per salinity, regime (`variant` V0-V2) and PFT |
 | `ts_total_volume.csv` | 4 | static and dynamic community runs: mean total biovolume across replicates per PFT and output day (`time_days`); `version` is salinity and regime, e.g. `35_V1` |
-| `seasonal_dynamics.csv` | S4-S6 | static and dynamic community runs: biovolume and resource limitation per scenario, PFT, replicate and 10-day bin of the year; see [Seasonal dynamics](#seasonal-dynamics) |
+| `seasonal_dynamics.csv` | 5, S4, S5 | static and dynamic community runs: biovolume and resource limitation per scenario, PFT, replicate and 10-day bin of the year; see [Seasonal dynamics](#seasonal-dynamics) |
 
 The analysis uses output from years 5-10 and excludes plants younger than
 10 days. After filtering, steps without plants count as zero total biovolume
@@ -27,7 +27,7 @@ that PFT or community during the replicate's analysis period.
 `seasonal_dynamics.csv` is written by `source/09_prepare_seasonal_data.py`
 and used by `source/10_figS4_seasonal_timing.py`,
 `source/11_figS5_resource_limitation.py` and
-`source/12_figS6_limitation_phases.py` (Figures S4-S6). It
+`source/12_fig5_limitation_phases.py` (Figures 5, S4 and S5). It
 contains the community runs: V0 (static runs at 35, 70 and 105 ppt), V1 and
 V2. There is one row per scenario, PFT, replicate and 10-day bin of the
 year. Each value is the mean over the output steps of that bin in years

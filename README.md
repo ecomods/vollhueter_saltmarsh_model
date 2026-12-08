@@ -21,7 +21,7 @@ Contact: selina.baldauf@fu-berlin.de
 model_input/      species parameters, salinity scenarios, XML control files
 model_output/     pyMANGA output, one Population.csv per simulation
 figure_data/      eight model output summary tables used by the figure scripts
-figures/          main/ (Figures 1-4) and appendix/ (Figures S1-S6)
+figures/          main/ (Figures 1-5) and appendix/ (Figures S1-S5)
 source/           figure-table preparation, figure scripts, shared functions
 
 create_setups.py              write the XML control files for the simulations
@@ -64,12 +64,12 @@ for their contents and summary methods.
 | 2 | `03_fig2_community_vs_monoculture.py` | `main/fig2_community_vs_monoculture.png` |
 | 3 | `04_fig3_community_structure.py` | `main/fig3_community_structure.png` |
 | 4 | `05_fig4_dynamic_biovolume.py` | `main/fig4_dynamic_biovolume.png` |
+| 5 | `12_fig5_limitation_phases.py` | `main/fig5_limitation_phases.png` |
 | S1 | `06_figS1_growth_vs_maintenance.py` | `appendix/figS1_growth_vs_maintenance.png` |
 | S2 | `07_figS2_porewater_salinity.py` | `appendix/figS2_porewater_salinity.png` |
 | S3 | `08_figS3_monoculture_structure.py` | `appendix/figS3_monoculture_structure.png` |
 | S4 | `10_figS4_seasonal_timing.py` | `appendix/figS4_seasonal_timing.png` |
 | S5 | `11_figS5_resource_limitation.py` | `appendix/figS5_resource_limitation.png` |
-| S6 | `12_figS6_limitation_phases.py` | `appendix/figS6_limitation_phases.png` |
 
 ## Rerunning the simulations
 

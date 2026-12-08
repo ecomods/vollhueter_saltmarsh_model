@@ -1,13 +1,10 @@
 """
-Figure S6, alternative layout (b): phases of dominant resource constraint
-per PFT in the dynamic community runs.
+Figure 5: phases of dominant resource constraint per PFT in the dynamic
+community runs.
 
-TO REMOVE after the final decision on the layout of Figure S6
-(see 12_figS6_limitation_phases.py for the manuscript version).
-
-Left block: seasonal regime (V1), right block: seasonal + tide (V2). Each
-panel is one mean salinity (35, 70, 105 ppt) with a horizontal bar per PFT,
-coloured by the phase of each 10-day bin of the year.
+Top block: seasonal regime (V1), bottom block: seasonal + tide (V2). Each
+panel is one PFT (as in Figure S5) with a horizontal bar per mean salinity
+(35, 70, 105 ppt), coloured by the phase of each 10-day bin of the year.
 
 Phases (Supplementary Table S2), evaluated in this order; each bin gets the
 first phase whose criterion is met:
@@ -27,7 +24,7 @@ year (figure_data/seasonal_dynamics.csv, see 09_prepare_seasonal_data.py);
 the phases are classified from these means.
 
 Input:  figure_data/seasonal_dynamics.csv
-Output: figures/appendix/figS6b_limitation_phases.png
+Output: figures/main/fig5_limitation_phases.png
 """
 
 import matplotlib.pyplot as plt
@@ -36,10 +33,10 @@ import pandas as pd
 from matplotlib.patches import Patch
 
 import figure_config as config
-from paths import FIGURE_DATA, FIGURES_APPENDIX
+from paths import FIGURE_DATA, FIGURES_MAIN
 
 IN_CSV = FIGURE_DATA / "seasonal_dynamics.csv"
-OUT_PNG = FIGURES_APPENDIX / "figS6b_limitation_phases.png"
+OUT_PNG = FIGURES_MAIN / "fig5_limitation_phases.png"
 
 REGIMES = ["V1", "V2"]
 DAYS_PER_YEAR = 365
@@ -130,14 +127,15 @@ def plot_bar(ax, y, bins):
 
 
 def plot_panel(ax, data):
-    """One bar per PFT for one salinity."""
-    for i, pft in enumerate(config.PFTS):
-        plot_bar(ax, i, data[data["pft"] == pft])
+    """One bar per salinity for one PFT."""
+    for i, salinity in enumerate(config.SAL_DYN):
+        plot_bar(ax, i, data[data["salinity"] == salinity])
 
-    ax.set_yticks(range(len(config.PFTS)), [f"PFT {pft}" for pft in config.PFTS])
-    # Reversed y range: PFT 1 at the top. (invert_yaxis() would flip the
+    ax.set_yticks(range(len(config.SAL_DYN)),
+                  [f"{salinity} ppt" for salinity in config.SAL_DYN])
+    # Reversed y range: 35 ppt at the top. (invert_yaxis() would flip the
     # shared axis again for every panel.)
-    ax.set_ylim(len(config.PFTS) - 0.5, -0.5)
+    ax.set_ylim(len(config.SAL_DYN) - 0.5, -0.5)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
 
@@ -147,23 +145,26 @@ def main():
     plt.rcParams["hatch.linewidth"] = 0.5
     means = classify_phases(read_means())
 
-    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 55))
-    # One subfigure per regime, each with a panel per salinity.
-    subfigs = fig.subfigures(nrows=1, ncols=len(REGIMES), wspace=0.03)
+    fig = plt.figure(figsize=config.figsize_mm(config.WIDTH_FULL_MM, 80))
+    # One subfigure per regime (stacked), each with a panel per PFT. Both
+    # blocks have day labels, so that their columns align.
+    subfigs = fig.subfigures(nrows=len(REGIMES), ncols=1, hspace=0.02)
 
     for subfig, regime in zip(subfigs, REGIMES):
-        axes = subfig.subplots(nrows=1, ncols=len(config.SAL_DYN), sharey=True)
+        axes = subfig.subplots(nrows=1, ncols=len(config.PFTS), sharey=True)
         subfig.suptitle(config.REGIME_LABELS[regime], fontsize="medium")
 
-        for ax, salinity in zip(axes, config.SAL_DYN):
-            data = means[(means["regime"] == regime) & (means["salinity"] == salinity)]
+        for ax, pft in zip(axes, config.PFTS):
+            data = means[(means["regime"] == regime) & (means["pft"] == pft)]
             plot_panel(ax, data)
             ax.set_xlim(0, DAYS_PER_YEAR)
             ax.set_xticks(DAY_TICKS)
             ax.set_xticks(DAY_MINOR_TICKS, minor=True)
-            ax.set_title(f"{salinity} ppt")
+            # PFT as a column title above the top block only.
+            if regime == REGIMES[0]:
+                ax.set_title(f"PFT {pft}")
 
-        subfig.supxlabel("Day of year", fontsize="medium")
+    subfigs[-1].supxlabel("Day of year", fontsize="medium")
 
     handles = [Patch(facecolor=color, label=phase) for phase, color in PHASE_COLORS.items()]
     handles[0] = Patch(facecolor="white", edgecolor=HATCH_COLOR, hatch="////",
