@@ -41,6 +41,9 @@ OUT_PNG = FIGURES_APPENDIX / "figS6_limitation_phases.png"
 REGIMES = ["V1", "V2"]
 DAYS_PER_YEAR = 365
 BIN_DAYS = 10
+# Labelled ticks every half year, unlabelled ticks at the quarters between.
+DAY_TICKS = [0, 180, 360]
+DAY_MINOR_TICKS = [90, 270]
 
 # Thresholds (Supplementary Table S2).
 LOW_VOLUME = 0.01  # m³; below this, a PFT counts as virtually absent
@@ -139,7 +142,8 @@ def main():
             data = means[(means["regime"] == regime) & (means["salinity"] == salinity)]
             plot_panel(ax, data)
             ax.set_xlim(0, DAYS_PER_YEAR)
-            ax.set_xticks(np.arange(0, 361, 90))
+            ax.set_xticks(DAY_TICKS)
+            ax.set_xticks(DAY_MINOR_TICKS, minor=True)
             ax.set_title(f"{salinity} ppt")
 
         subfig.supxlabel("Day of year", fontsize="medium")

@@ -38,6 +38,9 @@ OUT_PNG = FIGURES_APPENDIX / "figS5_resource_limitation.png"
 REGIMES = ["V1", "V2"]
 DAYS_PER_YEAR = 365
 BIN_DAYS = 10
+# Labelled ticks every half year, unlabelled ticks at the quarters between.
+DAY_TICKS = [0, 180, 360]
+DAY_MINOR_TICKS = [90, 270]
 
 # Thresholds (Supplementary Table S2).
 LOW_VOLUME = 0.01  # m³; below this, a PFT counts as virtually absent
@@ -130,7 +133,8 @@ def main():
 
                 ax.set_xlim(0, DAYS_PER_YEAR)
                 ax.set_ylim(0, 1.02)
-                ax.set_xticks(np.arange(0, 361, 90))
+                ax.set_xticks(DAY_TICKS)
+                ax.set_xticks(DAY_MINOR_TICKS, minor=True)
                 if row == 0:
                     ax.set_title(f"{salinity} ppt")
                 # PFT as a row label at the right edge.
